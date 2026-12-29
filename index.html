@@ -1,0 +1,2797 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Collate — Offline Text Bundler</title>
+  <!-- Bespoke Inline SVG Favicon matching the Collate App Icon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111827'/%3E%3Crect x='7' y='7.5' width='18' height='3.5' rx='1.5' fill='%23E5E7EB' opacity='0.45'/%3E%3Crect x='7' y='13.5' width='18' height='3.5' rx='1.5' fill='%23E5E7EB' opacity='0.75'/%3E%3Crect x='7' y='19.5' width='11.5' height='3.5' rx='1.5' fill='%23FFFFFF'/%3E%3Crect x='20.5' y='19.5' width='4.5' height='3.5' rx='1.5' fill='%233B82F6'/%3E%3C/svg%3E">
+  <style>
+    /* ==========================================================================
+       LAYER 1: PRIMITIVE TOKENS
+       Neutral Zinc/Slate ramp + Architectural Cobalt + Functional Status
+       ========================================================================== */
+    :root {
+      /* Neutrals */
+      --neutral-0: #FFFFFF;
+      --neutral-25: #FAFBFC;
+      --neutral-50: #F4F6F8;
+      --neutral-100: #ECEFF3;
+      --neutral-200: #DCE2EA;
+      --neutral-300: #C2CBD6;
+      --neutral-400: #8D99A8;
+      --neutral-500: #647082;
+      --neutral-600: #475262;
+      --neutral-700: #333C4A;
+      --neutral-800: #1F2630;
+      --neutral-900: #12171F;
+      --neutral-950: #0B0E14;
+
+      /* Architectural Cobalt */
+      --cobalt-50: #EFF5FF;
+      --cobalt-100: #DBE8FE;
+      --cobalt-200: #BFDBFE;
+      --cobalt-400: #60A5FA;
+      --cobalt-500: #3B82F6;
+      --cobalt-600: #1D4ED8;
+      --cobalt-700: #1E40AF;
+
+      /* Functional Status */
+      --emerald-50: #ECFDF5;
+      --emerald-600: #059669;
+      --emerald-400: #34D399;
+      --amber-50: #FFFBEB;
+      --amber-600: #D97706;
+      --crimson-50: #FEF2F2;
+      --crimson-500: #EF4444;
+      --crimson-600: #DC2626;
+      --teal-50: #F0FDFA;
+      --teal-700: #0F766E;
+      --teal-300: #5EEAD4;
+
+      /* ========================================================================
+         LAYER 2: SEMANTIC TOKENS (Light Mode — Crisp Studio Paper)
+         ======================================================================== */
+      --bg-canvas: var(--neutral-50);
+      --bg-surface: var(--neutral-0);
+      --bg-elevated: var(--neutral-0);
+      --bg-subtle: var(--neutral-100);
+      --bg-hover: var(--neutral-25);
+      --bg-code: var(--neutral-25);
+
+      --text-primary: var(--neutral-900);
+      --text-secondary: var(--neutral-600);
+      --text-tertiary: var(--neutral-500);
+      --text-inverse: var(--neutral-0);
+
+      --border-subtle: #E6EBF1;
+      --border-default: var(--neutral-200);
+      --border-strong: var(--neutral-300);
+
+      --accent-primary: var(--cobalt-600);
+      --accent-hover: var(--cobalt-700);
+      --accent-soft: var(--cobalt-50);
+      --accent-border: var(--cobalt-200);
+      --focus-ring: rgba(29, 78, 216, 0.35);
+
+      --cta-bg: var(--neutral-900);
+      --cta-hover: var(--neutral-800);
+      --cta-text: var(--neutral-0);
+
+      --rtl-bg: var(--teal-50);
+      --rtl-text: var(--teal-700);
+      --ltr-bg: var(--neutral-100);
+      --ltr-text: var(--neutral-600);
+
+      --danger-text: var(--crimson-600);
+      --danger-bg: var(--crimson-50);
+      --success-text: var(--emerald-600);
+      --bar-unselected: var(--neutral-200);
+      --backdrop: rgba(11, 14, 20, 0.45);
+
+      --shadow-sm: 0 1px 2px rgba(18, 23, 31, 0.05);
+      --shadow-md: 0 4px 12px rgba(18, 23, 31, 0.07), 0 1px 2px rgba(18, 23, 31, 0.04);
+      --shadow-lg: 0 14px 32px rgba(18, 23, 31, 0.12), 0 2px 6px rgba(18, 23, 31, 0.06);
+
+      /* ========================================================================
+         LAYER 3: COMPONENT TOKENS
+         ======================================================================== */
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --control-h: 34px;
+      --topbar-h: 58px;
+      --card-pad: 16px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --font-rtl: "Vazirmatn", "IRANSansX", "Tahoma", sans-serif;
+      --font-mono: "SF Mono", "Cascadia Mono", ui-monospace, Consolas, monospace;
+
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur-fast: 120ms;
+      --dur-med: 200ms;
+    }
+
+    /* ==========================================================================
+       DARK MODE OVERRIDES (Refined Low-Glare Graphite)
+       ========================================================================== */
+    [data-theme="dark"] {
+      --bg-canvas: #0E1117;
+      --bg-surface: #151922;
+      --bg-elevated: #1B202C;
+      --bg-subtle: #202634;
+      --bg-hover: #1A202B;
+      --bg-code: #10141C;
+
+      --text-primary: #F1F5F9;
+      --text-secondary: #A1AEBE;
+      --text-tertiary: #7B889A;
+      --text-inverse: #0B0E14;
+
+      --border-subtle: #1F2633;
+      --border-default: #293142;
+      --border-strong: #39445A;
+
+      --accent-primary: var(--cobalt-500);
+      --accent-hover: var(--cobalt-400);
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --accent-border: rgba(59, 130, 246, 0.38);
+      --focus-ring: rgba(59, 130, 246, 0.45);
+
+      --cta-bg: #F1F5F9;
+      --cta-hover: #FFFFFF;
+      --cta-text: #0E1117;
+
+      --rtl-bg: rgba(20, 184, 166, 0.14);
+      --rtl-text: var(--teal-300);
+      --ltr-bg: #232A38;
+      --ltr-text: #A1AEBE;
+
+      --danger-text: #F87171;
+      --danger-bg: rgba(239, 68, 68, 0.14);
+      --success-text: var(--emerald-400);
+      --bar-unselected: #283142;
+      --backdrop: rgba(0, 0, 0, 0.65);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.52);
+    }
+
+    /* ==========================================================================
+       BASE & RESET
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+    html {
+      color-scheme: light;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--accent-primary);
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================================================
+       TOPBAR
+       ========================================================================== */
+    .topbar {
+      height: var(--topbar-h);
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-default);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-name {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .offline-pill {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-divider {
+      width: 1px;
+      height: 20px;
+      background-color: var(--border-default);
+      margin: 0 2px;
+    }
+
+    /* ==========================================================================
+       CONTROLS & BUTTONS
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: var(--control-h);
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+      box-shadow: var(--shadow-sm);
+      transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background-color: var(--cta-bg);
+      border-color: var(--cta-bg);
+      color: var(--cta-text);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: var(--cta-hover);
+      border-color: var(--cta-hover);
+    }
+
+    .btn-accent {
+      background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+      box-shadow: none;
+      height: 30px;
+      padding: 0 9px;
+      font-size: 12.5px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border-color: transparent;
+    }
+
+    .btn-danger-ghost {
+      background-color: transparent;
+      border-color: transparent;
+      color: var(--danger-text);
+      box-shadow: none;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background-color: var(--danger-bg);
+      border-color: transparent;
+    }
+
+    .icon-btn {
+      width: var(--control-h);
+      height: var(--control-h);
+      padding: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+    }
+
+    .icon-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .icon-btn-sm {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-tertiary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+    }
+
+    .icon-btn-sm:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .icon-btn-sm.danger:hover {
+      background-color: var(--danger-bg);
+      color: var(--danger-text);
+    }
+
+    /* Segmented Control */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+      height: var(--control-h);
+    }
+
+    .segmented-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 100%;
+      padding: 0 10px;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+    }
+
+    .segmented-btn:hover:not(.active) {
+      color: var(--text-primary);
+    }
+
+    .segmented-btn.active {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-default);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Inputs & Selects */
+    .input, .select {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-default);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+    }
+
+    .input:hover, .select:hover {
+      border-color: var(--border-strong);
+    }
+
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ==========================================================================
+       WORKSPACE LAYOUT
+       ========================================================================== */
+    .workspace {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 20px 104px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ==========================================================================
+       LIVE CORPUS TELEMETRY PANEL
+       ========================================================================== */
+    .corpus-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 16px 18px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .telemetry-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-stats {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .stat-hero {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .stat-hero-value {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--accent-primary);
+    }
+
+    .stat-hero-value.empty {
+      color: var(--text-tertiary);
+    }
+
+    .stat-hero-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .stat-sep {
+      width: 1px;
+      height: 26px;
+      background-color: var(--border-subtle);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Interactive Proportional Corpus Bar */
+    .corpus-bar-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .corpus-bar {
+      width: 100%;
+      height: 14px;
+      background-color: var(--bg-subtle);
+      border-radius: 4px;
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      overflow: hidden;
+    }
+
+    .corpus-seg {
+      height: 100%;
+      min-width: 4px;
+      border-radius: 2px;
+      background-color: var(--bar-unselected);
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) ease, opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
+    }
+
+    .corpus-seg:hover {
+      opacity: 0.82;
+    }
+
+    .corpus-seg.selected {
+      background-color: var(--accent-primary);
+    }
+
+    /* Selection & Search Utility Row */
+    .utility-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .utility-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .range-form {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .range-input {
+      width: 148px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 240px;
+      padding-left: 30px;
+      padding-right: 28px;
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 7px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-tertiary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      padding: 0 5px;
+      line-height: 18px;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       EMPTY STATE DROPZONE
+       ========================================================================== */
+    .empty-state {
+      background-color: var(--bg-surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 72px 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 8px;
+      transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+    }
+
+    .empty-state:hover {
+      border-color: var(--accent-primary);
+      background-color: var(--accent-soft);
+    }
+
+    .empty-badge-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .empty-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    .empty-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .no-results {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+    }
+
+    /* ==========================================================================
+       BILINGUAL RTL / LTR RULES & BADGES
+       ========================================================================== */
+    .dir-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+
+    .dir-pill.rtl {
+      background-color: var(--rtl-bg);
+      color: var(--rtl-text);
+    }
+
+    .dir-pill.ltr {
+      background-color: var(--ltr-bg);
+      color: var(--ltr-text);
+    }
+
+    .text-rtl {
+      direction: rtl;
+      text-align: right;
+      unicode-bidi: plaintext;
+      font-family: var(--font-rtl);
+      line-height: 1.8;
+      font-size: 13.5px;
+      overflow-wrap: anywhere;
+    }
+
+    .text-ltr {
+      direction: ltr;
+      text-align: left;
+      unicode-bidi: plaintext;
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    /* ==========================================================================
+       CARD VIEW
+       ========================================================================== */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+
+    .file-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: var(--card-pad);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: var(--shadow-sm);
+      transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+    }
+
+    .file-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .file-card.selected {
+      background-color: var(--accent-soft);
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 1px var(--accent-primary);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .seq-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background-color: var(--bg-subtle);
+      padding: 1px 6px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .file-card.selected .seq-badge,
+    .table-row.selected .seq-badge {
+      background-color: var(--accent-primary);
+      color: #FFFFFF;
+    }
+
+    .card-filename {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      unicode-bidi: plaintext;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .card-preview {
+      background-color: var(--bg-code);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      height: 108px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      white-space: pre-wrap;
+    }
+
+    .file-card.selected .card-preview {
+      background-color: var(--bg-surface);
+      border-color: var(--accent-border);
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .card-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .card-metrics strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       TABLE VIEW
+       ========================================================================== */
+    .table-wrap {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+      text-align: left;
+    }
+
+    .data-table th {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      background-color: var(--bg-subtle);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-default);
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .table-row {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color var(--dur-fast) ease;
+    }
+
+    .table-row:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .table-row.selected {
+      background-color: var(--accent-soft);
+    }
+
+    .td-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      unicode-bidi: plaintext;
+    }
+
+    .td-share-cell {
+      width: 112px;
+    }
+
+    .share-inline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .share-track {
+      width: 44px;
+      height: 5px;
+      background-color: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .share-fill {
+      height: 100%;
+      background-color: var(--accent-primary);
+      border-radius: 999px;
+    }
+
+    .td-preview {
+      max-width: 320px;
+    }
+
+    .td-preview-inner {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+    }
+
+    .td-actions {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       STICKY BOTTOM ACTION DOCK
+       ========================================================================== */
+    .action-dock-wrap {
+      position: fixed;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+    }
+
+    .action-dock {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 980px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .dock-readout {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .dock-pct {
+      font-weight: 700;
+      color: var(--accent-primary);
+      background-color: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12.5px;
+    }
+
+    .dock-chars {
+      color: var(--text-secondary);
+      font-size: 12.5px;
+    }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dock-format-select {
+      height: var(--control-h);
+      min-width: 186px;
+    }
+
+    /* ==========================================================================
+       SLIDE-OVER OUTPUT PREVIEW DRAWER
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background-color: var(--backdrop);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--dur-med) var(--ease-out);
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 75;
+      width: 100%;
+      max-width: 680px;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-default);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform var(--dur-med) var(--ease-out);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .drawer-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .drawer-options {
+      padding: 12px 20px;
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 20px;
+      background-color: var(--bg-canvas);
+    }
+
+    .output-pre {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+      unicode-bidi: plaintext;
+      min-height: 240px;
+    }
+
+    .drawer-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border-default);
+      background-color: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       FILE INSPECTOR MODAL
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background-color: var(--backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 820px;
+      max-height: 86vh;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .modal-title {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      unicode-bidi: plaintext;
+    }
+
+    .modal-toolbar {
+      padding: 10px 18px;
+      background-color: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-default);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .modal-stats strong {
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      background-color: var(--bg-canvas);
+    }
+
+    .inspector-content {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      white-space: pre-wrap;
+      color: var(--text-primary);
+      min-height: 200px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-default);
+      background-color: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       KEYBOARD SHORTCUTS POPOVER
+       ========================================================================== */
+    .shortcuts-wrap {
+      position: relative;
+    }
+
+    .shortcuts-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 268px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      padding: 12px 14px;
+      z-index: 60;
+    }
+
+    .shortcuts-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .shortcut-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-primary);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: 4px;
+      padding: 1px 6px;
+    }
+
+    /* ==========================================================================
+       FULL-VIEWPORT DRAG OVERLAY & TOAST
+       ========================================================================== */
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(29, 78, 216, 0.12);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .drag-overlay.active {
+      display: flex;
+    }
+
+    .drag-card {
+      background-color: var(--bg-surface);
+      border: 2px dashed var(--accent-primary);
+      border-radius: var(--radius-lg);
+      padding: 44px 56px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .drag-card h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent-primary);
+    }
+
+    .drag-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      right: 20px;
+      z-index: 120;
+      background-color: var(--cta-bg);
+      color: var(--cta-text);
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity var(--dur-fast) ease, transform var(--dur-fast) ease;
+      max-width: calc(100vw - 40px);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       RESPONSIVE
+       ========================================================================== */
+    @media (max-width: 820px) {
+      .offline-pill {
+        display: none;
+      }
+
+      .topbar-inner {
+        padding: 0 12px;
+      }
+
+      .workspace {
+        padding: 14px 12px 132px;
+      }
+
+      .stat-sep {
+        display: none;
+      }
+
+      .search-wrap, .search-input {
+        width: 100%;
+      }
+
+      .range-form {
+        flex: 1;
+      }
+
+      .range-input {
+        width: 100%;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .action-dock {
+        padding: 10px 12px;
+      }
+
+      .dock-format-select {
+        min-width: 150px;
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hidden Multi-File Input -->
+  <input type="file" id="fileInput" multiple accept=".txt,.md,.text,.log,.csv,.json,.srt,text/*" class="hidden">
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <!-- Bespoke 32x32 Collate Geometric SVG Brand Icon -->
+        <svg class="brand-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#111827"/>
+          <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="white" stroke-opacity="0.12"/>
+          <rect x="7" y="7.5" width="18" height="3.5" rx="1.5" fill="#E5E7EB" fill-opacity="0.45"/>
+          <rect x="7" y="13.5" width="18" height="3.5" rx="1.5" fill="#E5E7EB" fill-opacity="0.75"/>
+          <rect x="7" y="19.5" width="11.5" height="3.5" rx="1.5" fill="#FFFFFF"/>
+          <rect x="20.5" y="19.5" width="4.5" height="3.5" rx="1.5" fill="#3B82F6"/>
+        </svg>
+        <div class="brand-meta">
+          <h1 class="brand-name">Collate</h1>
+          <span class="offline-pill">100% Offline</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="addFilesBtn" class="btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Add files</span>
+        </button>
+
+        <button type="button" id="loadSampleBtn" class="btn">Load sample</button>
+
+        <button type="button" id="clearAllBtn" class="btn btn-danger-ghost hidden">Clear all</button>
+
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <div class="segmented" role="group" aria-label="View mode">
+          <button type="button" id="viewCardsBtn" class="segmented-btn active" aria-pressed="true" title="Card view (V)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            <span>Cards</span>
+          </button>
+          <button type="button" id="viewTableBtn" class="segmented-btn" aria-pressed="false" title="Table view (V)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            <span>Table</span>
+          </button>
+        </div>
+
+        <div class="shortcuts-wrap">
+          <button type="button" id="shortcutsBtn" class="icon-btn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" aria-expanded="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+          <div id="shortcutsPopover" class="shortcuts-popover hidden" role="dialog" aria-label="Keyboard shortcuts">
+            <div class="shortcuts-title">Keyboard Shortcuts</div>
+            <div class="shortcut-list">
+              <div class="shortcut-row"><span>Focus search</span><span class="kbd">/</span></div>
+              <div class="shortcut-row"><span>Toggle Cards / Table</span><span class="kbd">V</span></div>
+              <div class="shortcut-row"><span>Toggle Output Preview</span><span class="kbd">P</span></div>
+              <div class="shortcut-row"><span>Select all visible</span><span class="kbd">Ctrl/⌘ A</span></div>
+              <div class="shortcut-row"><span>Range select</span><span class="kbd">Shift + Click</span></div>
+              <div class="shortcut-row"><span>Close modal / drawer</span><span class="kbd">Esc</span></div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">
+          <svg id="themeIconSun" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+
+    <!-- Live Corpus Telemetry & Selection Panel -->
+    <section id="corpusPanel" class="corpus-panel hidden" aria-label="Corpus telemetry and selection">
+      <div class="telemetry-row">
+        <div class="telemetry-stats">
+          <div class="stat-hero">
+            <span id="livePercent" class="stat-hero-value tabular empty">0.0%</span>
+            <span class="stat-hero-label">selected</span>
+          </div>
+
+          <span class="stat-sep" aria-hidden="true"></span>
+
+          <div class="stat-item">
+            <span class="stat-label">Files</span>
+            <span id="liveFiles" class="stat-value tabular">0 of 0 files</span>
+          </div>
+
+          <span class="stat-sep" aria-hidden="true"></span>
+
+          <div class="stat-item">
+            <span class="stat-label">Characters</span>
+            <span id="liveChars" class="stat-value tabular">0 / 0 chars</span>
+          </div>
+
+          <span class="stat-sep" aria-hidden="true"></span>
+
+          <div class="stat-item">
+            <span class="stat-label">AI Context</span>
+            <span id="liveTokens" class="stat-value tabular">~0 est. tokens</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Proportional Corpus Bar -->
+      <div class="corpus-bar-container">
+        <div id="corpusBar" class="corpus-bar" role="group" aria-label="Proportional file selection bar"></div>
+      </div>
+
+      <!-- Selection & Search Utilities -->
+      <div class="utility-row">
+        <div class="utility-group">
+          <button type="button" id="selectAllBtn" class="btn btn-ghost">Select all</button>
+          <button type="button" id="invertBtn" class="btn btn-ghost">Invert</button>
+          <button type="button" id="clearSelBtn" class="btn btn-ghost">Clear selection</button>
+        </div>
+
+        <div class="utility-group">
+          <form id="rangeForm" class="range-form">
+            <input type="text" id="rangeInput" class="input range-input mono" placeholder="Range: 1-3, 5" autocomplete="off" aria-label="Select range by index">
+            <button type="submit" class="btn" style="height: 32px; padding: 0 10px; font-size: 12.5px;">Apply</button>
+          </form>
+
+          <div class="search-wrap">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" class="input search-input" placeholder="Filter filename or text..." autocomplete="off" aria-label="Filter files">
+            <span class="search-kbd">/</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Empty State Dropzone -->
+    <section id="emptyState" class="empty-state" aria-label="Drop text files">
+      <div class="empty-badge-icon" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <h2 class="empty-title">Drop text files anywhere or browse</h2>
+      <p class="empty-desc">
+        100% offline in your browser. Files sort naturally by filename, auto-detect Persian/Arabic RTL layout, and package cleanly into AI-ready Markdown or text.
+      </p>
+      <div class="empty-actions">
+        <button type="button" id="emptyBrowseBtn" class="btn btn-primary">Browse files</button>
+        <button type="button" id="emptySampleBtn" class="btn">Load sample</button>
+      </div>
+    </section>
+
+    <!-- No Search Results -->
+    <div id="noResults" class="no-results hidden">
+      No files match your search filter.
+    </div>
+
+    <!-- Cards View -->
+    <section id="cardsView" class="cards-grid hidden" aria-label="Files in card view"></section>
+
+    <!-- Table View -->
+    <section id="tableView" class="table-wrap hidden" aria-label="Files in table view">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width: 40px;">
+              <input type="checkbox" id="tableSelectAll" class="checkbox" aria-label="Select all visible files">
+            </th>
+            <th style="width: 54px;">#</th>
+            <th>Filename</th>
+            <th style="width: 68px;">Dir</th>
+            <th style="width: 108px;">Characters</th>
+            <th style="width: 118px;">Share</th>
+            <th>Content Preview</th>
+            <th style="width: 80px; text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Sticky Bottom Action Dock -->
+  <div id="actionDockWrap" class="action-dock-wrap hidden">
+    <div class="action-dock" role="region" aria-label="Bundle assembly and export actions">
+      <div class="dock-readout">
+        <span id="dockPct" class="dock-pct tabular">0.0%</span>
+        <span id="dockChars" class="dock-chars tabular">0 chars selected</span>
+      </div>
+
+      <div class="dock-controls">
+        <select id="dockFormatSelect" class="select dock-format-select" aria-label="Output format">
+          <option value="md">Markdown (## filename)</option>
+          <option value="fenced">Fenced Markdown (## + ```)</option>
+          <option value="plain">Plain Text (=== filename ===)</option>
+        </select>
+
+        <button type="button" id="dockPreviewBtn" class="btn" disabled title="Preview assembled output (P)">Preview</button>
+        <button type="button" id="dockExportMdBtn" class="btn" disabled>Export .md</button>
+        <button type="button" id="dockExportTxtBtn" class="btn" disabled>Export .txt</button>
+        <button type="button" id="dockCopyBtn" class="btn btn-accent" disabled>
+          <svg id="dockCopyIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <svg id="dockCheckIcon" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span id="dockCopyLabel">Copy</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Output Preview Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="previewDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <h2 id="drawerTitle" class="drawer-title">Output Preview</h2>
+      <button type="button" id="closeDrawerBtn" class="icon-btn-sm" aria-label="Close preview drawer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-options">
+      <select id="drawerFormatSelect" class="select" aria-label="Output format">
+        <option value="md">Markdown (## filename)</option>
+        <option value="fenced">Fenced Markdown (## + ```)</option>
+        <option value="plain">Plain Text (=== filename ===)</option>
+      </select>
+
+      <label class="toggle-label">
+        <input type="checkbox" id="optCorpusHeader" class="checkbox">
+        <span>Include corpus header</span>
+      </label>
+    </div>
+
+    <div class="drawer-body">
+      <pre id="drawerOutputPre" class="output-pre"></pre>
+    </div>
+
+    <div class="drawer-footer">
+      <div class="modal-stats tabular">
+        <span>Files: <strong id="drawerFileCount">0</strong></span>
+        <span>Size: <strong id="drawerCharCount">0 chars</strong></span>
+      </div>
+      <div class="utility-group">
+        <button type="button" id="drawerExportTxtBtn" class="btn">Export .txt</button>
+        <button type="button" id="drawerExportMdBtn" class="btn">Export .md</button>
+        <button type="button" id="drawerCopyBtn" class="btn btn-accent">Copy</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- File Inspector Modal -->
+  <div id="inspectorModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inspectorTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span id="inspectorIdx" class="seq-badge">#1</span>
+          <h3 id="inspectorTitle" class="modal-title" dir="auto"></h3>
+          <span id="inspectorDirPill" class="dir-pill ltr">LTR</span>
+        </div>
+        <button type="button" id="closeInspectorBtn" class="icon-btn-sm" aria-label="Close inspector">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-toolbar">
+        <div class="modal-stats tabular">
+          <span>Characters: <strong id="inspectorChars">0</strong></span>
+          <span>Words: <strong id="inspectorWords">0</strong></span>
+          <span>Lines: <strong id="inspectorLines">0</strong></span>
+          <span>Share: <strong id="inspectorShare">0.0%</strong></span>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Direction override" style="height: 28px;">
+          <button type="button" id="dirAutoBtn" class="segmented-btn active" style="font-size: 11.5px; padding: 0 8px;">Auto</button>
+          <button type="button" id="dirLtrBtn" class="segmented-btn" style="font-size: 11.5px; padding: 0 8px;">LTR</button>
+          <button type="button" id="dirRtlBtn" class="segmented-btn" style="font-size: 11.5px; padding: 0 8px;">RTL</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div id="inspectorContent" class="inspector-content"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="inspectorCopyBtn" class="btn btn-primary">Copy this file</button>
+        <button type="button" id="inspectorCloseFooterBtn" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Viewport Drag Overlay -->
+  <div id="dragOverlay" class="drag-overlay" aria-hidden="true">
+    <div class="drag-card">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--accent-primary);"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <h2>Drop files to collate</h2>
+      <p>Files sort naturally by filename and stay 100% offline.</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         STATE
+         ======================================================================== */
+      const state = {
+        files: [],               // { id, name, content, charCount, wordCount, lineCount, autoDir, dirOverride }
+        selectedIds: new Set(),
+        viewMode: 'cards',       // 'cards' | 'table'
+        searchQuery: '',
+        outputFormat: 'md',      // 'md' | 'fenced' | 'plain'
+        includeCorpusHeader: false,
+        lastClickedIndex: null,
+        activeInspectorId: null,
+        drawerOpen: false
+      };
+
+      const naturalCollator = new Intl.Collator(undefined, {
+        numeric: true,
+        sensitivity: 'base'
+      });
+
+      const intFmt = new Intl.NumberFormat('en-US');
+
+      /* ========================================================================
+         DOM REFERENCES
+         ======================================================================== */
+      const fileInput = document.getElementById('fileInput');
+      const addFilesBtn = document.getElementById('addFilesBtn');
+      const loadSampleBtn = document.getElementById('loadSampleBtn');
+      const clearAllBtn = document.getElementById('clearAllBtn');
+      const viewCardsBtn = document.getElementById('viewCardsBtn');
+      const viewTableBtn = document.getElementById('viewTableBtn');
+      const shortcutsBtn = document.getElementById('shortcutsBtn');
+      const shortcutsPopover = document.getElementById('shortcutsPopover');
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const themeIconSun = document.getElementById('themeIconSun');
+      const themeIconMoon = document.getElementById('themeIconMoon');
+
+      const corpusPanel = document.getElementById('corpusPanel');
+      const livePercent = document.getElementById('livePercent');
+      const liveFiles = document.getElementById('liveFiles');
+      const liveChars = document.getElementById('liveChars');
+      const liveTokens = document.getElementById('liveTokens');
+      const corpusBar = document.getElementById('corpusBar');
+
+      const selectAllBtn = document.getElementById('selectAllBtn');
+      const invertBtn = document.getElementById('invertBtn');
+      const clearSelBtn = document.getElementById('clearSelBtn');
+      const rangeForm = document.getElementById('rangeForm');
+      const rangeInput = document.getElementById('rangeInput');
+      const searchInput = document.getElementById('searchInput');
+
+      const emptyState = document.getElementById('emptyState');
+      const emptyBrowseBtn = document.getElementById('emptyBrowseBtn');
+      const emptySampleBtn = document.getElementById('emptySampleBtn');
+      const noResults = document.getElementById('noResults');
+
+      const cardsView = document.getElementById('cardsView');
+      const tableView = document.getElementById('tableView');
+      const tableBody = document.getElementById('tableBody');
+      const tableSelectAll = document.getElementById('tableSelectAll');
+
+      const actionDockWrap = document.getElementById('actionDockWrap');
+      const dockPct = document.getElementById('dockPct');
+      const dockChars = document.getElementById('dockChars');
+      const dockFormatSelect = document.getElementById('dockFormatSelect');
+      const dockPreviewBtn = document.getElementById('dockPreviewBtn');
+      const dockExportMdBtn = document.getElementById('dockExportMdBtn');
+      const dockExportTxtBtn = document.getElementById('dockExportTxtBtn');
+      const dockCopyBtn = document.getElementById('dockCopyBtn');
+      const dockCopyIcon = document.getElementById('dockCopyIcon');
+      const dockCheckIcon = document.getElementById('dockCheckIcon');
+      const dockCopyLabel = document.getElementById('dockCopyLabel');
+
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const previewDrawer = document.getElementById('previewDrawer');
+      const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+      const drawerFormatSelect = document.getElementById('drawerFormatSelect');
+      const optCorpusHeader = document.getElementById('optCorpusHeader');
+      const drawerOutputPre = document.getElementById('drawerOutputPre');
+      const drawerFileCount = document.getElementById('drawerFileCount');
+      const drawerCharCount = document.getElementById('drawerCharCount');
+      const drawerExportTxtBtn = document.getElementById('drawerExportTxtBtn');
+      const drawerExportMdBtn = document.getElementById('drawerExportMdBtn');
+      const drawerCopyBtn = document.getElementById('drawerCopyBtn');
+
+      const inspectorModal = document.getElementById('inspectorModal');
+      const inspectorIdx = document.getElementById('inspectorIdx');
+      const inspectorTitle = document.getElementById('inspectorTitle');
+      const inspectorDirPill = document.getElementById('inspectorDirPill');
+      const inspectorChars = document.getElementById('inspectorChars');
+      const inspectorWords = document.getElementById('inspectorWords');
+      const inspectorLines = document.getElementById('inspectorLines');
+      const inspectorShare = document.getElementById('inspectorShare');
+      const dirAutoBtn = document.getElementById('dirAutoBtn');
+      const dirLtrBtn = document.getElementById('dirLtrBtn');
+      const dirRtlBtn = document.getElementById('dirRtlBtn');
+      const inspectorContent = document.getElementById('inspectorContent');
+      const inspectorCopyBtn = document.getElementById('inspectorCopyBtn');
+      const closeInspectorBtn = document.getElementById('closeInspectorBtn');
+      const inspectorCloseFooterBtn = document.getElementById('inspectorCloseFooterBtn');
+
+      const dragOverlay = document.getElementById('dragOverlay');
+      const toast = document.getElementById('toast');
+
+      let toastTimer = null;
+      let copyResetTimer = null;
+
+      /* ========================================================================
+         THEME MANAGEMENT
+         ======================================================================== */
+      function applyTheme(theme) {
+        if (theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          themeIconSun.classList.remove('hidden');
+          themeIconMoon.classList.add('hidden');
+        } else {
+          document.documentElement.removeAttribute('data-theme');
+          themeIconSun.classList.add('hidden');
+          themeIconMoon.classList.remove('hidden');
+        }
+        try { localStorage.setItem('collate-theme', theme); } catch (e) {}
+      }
+
+      function initTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem('collate-theme'); } catch (e) {}
+        if (saved === 'dark' || saved === 'light') {
+          applyTheme(saved);
+        } else {
+          applyTheme('light');
+        }
+      }
+
+      /* ========================================================================
+         UTILITIES
+         ======================================================================== */
+      function fmtInt(n) { return intFmt.format(n); }
+      function fmtPct(part, total) { return total ? ((part / total) * 100).toFixed(1) + '%' : '0.0%'; }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+      }
+
+      function detectDirection(text) {
+        if (!text) return 'ltr';
+        const rtlMatches = text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g);
+        const ltrMatches = text.match(/[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/g);
+        const rtlCount = rtlMatches ? rtlMatches.length : 0;
+        const ltrCount = ltrMatches ? ltrMatches.length : 0;
+        if (rtlCount > 0 && (rtlCount >= ltrCount || rtlCount / (rtlCount + ltrCount) >= 0.30)) {
+          return 'rtl';
+        }
+        return 'ltr';
+      }
+
+      function getEffectiveDir(file) {
+        return file.dirOverride || file.autoDir;
+      }
+
+      function estimateTokens(selectedFiles) {
+        let total = 0;
+        for (const f of selectedFiles) {
+          const dir = getEffectiveDir(f);
+          total += f.charCount / (dir === 'rtl' ? 3.5 : 4);
+        }
+        return Math.round(total);
+      }
+
+      function countWords(text) {
+        const trimmed = text.trim();
+        return trimmed ? trimmed.split(/\s+/).length : 0;
+      }
+
+      function countLines(text) {
+        return text ? text.split(/\r\n|\r|\n/).length : 0;
+      }
+
+      function normalizeDigits(str) {
+        const fa = '۰۱۲۳۴۵۶۷۸۹';
+        const ar = '٠١٢٣٤٥٦٧٨٩';
+        return str
+          .replace(/[۰-۹]/g, d => String(fa.indexOf(d)))
+          .replace(/[٠-٩]/g, d => String(ar.indexOf(d)));
+      }
+
+      function copyToClipboard(text) {
+        return new Promise((resolve, reject) => {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(resolve).catch(() => fallbackCopy(text, resolve, reject));
+          } else {
+            fallbackCopy(text, resolve, reject);
+          }
+        });
+      }
+
+      function fallbackCopy(text, resolve, reject) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) resolve();
+          else reject(new Error('execCommand copy failed'));
+        } catch (err) {
+          reject(err);
+        }
+      }
+
+      function triggerDownload(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      /* ========================================================================
+         FILE INGESTION & NATURAL SORTING
+         ======================================================================== */
+      function buildRecord(name, raw) {
+        let content = typeof raw === 'string' ? raw : '';
+        if (content.charCodeAt(0) === 0xFEFF) {
+          content = content.slice(1);
+        }
+        return {
+          id: name,
+          name,
+          content,
+          charCount: content.length,
+          wordCount: countWords(content),
+          lineCount: countLines(content),
+          autoDir: detectDirection(content),
+          dirOverride: null
+        };
+      }
+
+      function readFileUTF8(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(buildRecord(file.name, reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsText(file, 'UTF-8');
+        });
+      }
+
+      function mergeAndSort(records) {
+        const map = new Map(state.files.map(f => [f.name, f]));
+        let added = 0;
+        let updated = 0;
+        for (const rec of records) {
+          if (map.has(rec.name)) updated++;
+          else added++;
+          map.set(rec.name, rec);
+        }
+        state.files = Array.from(map.values()).sort((a, b) => naturalCollator.compare(a.name, b.name));
+        state.lastClickedIndex = null;
+        return { added, updated };
+      }
+
+      async function handleFiles(fileList) {
+        const arr = Array.from(fileList || []);
+        if (!arr.length) return;
+        try {
+          const records = await Promise.all(arr.map(readFileUTF8));
+          const { added, updated } = mergeAndSort(records);
+          render();
+          if (added && updated) showToast(`Added ${fmtInt(added)} and updated ${fmtInt(updated)} files`);
+          else if (added) showToast(`Added ${fmtInt(added)} ${added === 1 ? 'file' : 'files'}`);
+          else if (updated) showToast(`Updated ${fmtInt(updated)} ${updated === 1 ? 'file' : 'files'}`);
+        } catch (err) {
+          showToast('Failed to read one or more files');
+        }
+      }
+
+      function loadSampleFiles() {
+        // Intentionally out-of-order to demonstrate automatic natural filename sorting
+        const samples = [
+          {
+            name: '10-conclusion.txt',
+            content: 'Conclusion & Next Steps\n\nBy packaging multilingual source files with explicit Markdown headings and horizontal rules, language models can cite exact filenames without conflating separate documents.'
+          },
+          {
+            name: '01-intro.txt',
+            content: 'Introduction to Collate\n\nCollate is an offline-first workspace for organizing, inspecting, and bundling plain text and Markdown files into structured AI prompts. Zero data leaves your device.'
+          },
+          {
+            name: '02-persian-notes.txt',
+            content: 'یادداشت‌های فارسی پروژه\n\nدر این بخش نکات کلیدی مصاحبه‌های کاربری ثبت شده است. کاربران نیاز دارند فایل‌های فارسی و انگلیسی را کنار هم ببینند، درصد متن انتخاب‌شده را لحظه‌ای بسنجند و خروجی استاندارد برای هوش مصنوعی بگیرند.'
+          },
+          {
+            name: '03-architecture.txt',
+            content: 'System Architecture\n\n- Natural filename sorting via Intl.Collator (numeric: true)\n- Automatic Persian/Arabic Unicode script detection for RTL rendering\n- Proportional corpus bar for instant visual budgeting of context windows'
+          },
+          {
+            name: '04-farsi-summary.txt',
+            content: 'جمع‌بندی اجرایی\n\nتمامی فایل‌ها بدون نیاز به اینترنت و با حفظ ترتیب عددی نام اصلی مرتب می‌شوند. همچنین امکان خروجی گرفتن با فرمت‌های Markdown و Plain Text به‌صورت آنی فراهم است.'
+          }
+        ];
+        const records = samples.map(s => buildRecord(s.name, s.content));
+        mergeAndSort(records);
+        state.selectedIds.clear();
+        state.files.slice(0, 3).forEach(f => state.selectedIds.add(f.id));
+        render();
+        showToast('Loaded 5 bilingual sample files');
+      }
+
+      /* ========================================================================
+         ASSEMBLY & EXPORT
+         ======================================================================== */
+      function getSelectedInOrder() {
+        return state.files.filter(f => state.selectedIds.has(f.id));
+      }
+
+      function assembleOutput() {
+        const selected = getSelectedInOrder();
+        if (!selected.length) return '';
+
+        let body = '';
+        if (state.outputFormat === 'md') {
+          body = selected.map(f => `## ${f.name}\n\n${f.content.replace(/[\r\n]+$/, '')}`).join('\n\n---\n\n');
+        } else if (state.outputFormat === 'fenced') {
+          body = selected.map(f => `## ${f.name}\n\n\`\`\`\n${f.content.replace(/[\r\n]+$/, '')}\n\`\`\``).join('\n\n---\n\n');
+        } else {
+          body = selected.map(f => `=== ${f.name} ===\n\n${f.content.replace(/[\r\n]+$/, '')}`).join('\n\n\n');
+        }
+
+        if (state.includeCorpusHeader) {
+          const chars = selected.reduce((s, f) => s + f.charCount, 0);
+          const tokens = estimateTokens(selected);
+          const header = state.outputFormat === 'plain'
+            ? `COLLATED CORPUS | ${selected.length} files | ${fmtInt(chars)} chars | ~${fmtInt(tokens)} est. tokens\n================================================================\n\n`
+            : `# Collated Corpus (${selected.length} ${selected.length === 1 ? 'file' : 'files'}, ${fmtInt(chars)} chars, ~${fmtInt(tokens)} est. tokens)\n\n`;
+          body = header + body;
+        }
+        return body;
+      }
+
+      async function handleCopyBundle() {
+        const selected = getSelectedInOrder();
+        if (!selected.length) return;
+        const output = assembleOutput();
+        const chars = selected.reduce((s, f) => s + f.charCount, 0);
+        try {
+          await copyToClipboard(output);
+          dockCopyIcon.classList.add('hidden');
+          dockCheckIcon.classList.remove('hidden');
+          dockCopyLabel.textContent = 'Copied';
+          if (copyResetTimer) clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(() => {
+            dockCopyIcon.classList.remove('hidden');
+            dockCheckIcon.classList.add('hidden');
+            dockCopyLabel.textContent = 'Copy';
+          }, 1600);
+          showToast(`Copied ${fmtInt(selected.length)} ${selected.length === 1 ? 'file' : 'files'} (${fmtInt(chars)} chars)`);
+        } catch (err) {
+          showToast('Could not copy to clipboard');
+        }
+      }
+
+      function handleExport(ext) {
+        const selected = getSelectedInOrder();
+        if (!selected.length) return;
+        const output = assembleOutput();
+        const filename = `collate-${selected.length}-files.${ext}`;
+        const mime = ext === 'md' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8';
+        triggerDownload(filename, output, mime);
+        showToast(`Exported ${filename}`);
+      }
+
+      /* ========================================================================
+         SELECTION & FILTERING
+         ======================================================================== */
+      function getVisibleItems() {
+        const q = state.searchQuery.trim().toLowerCase();
+        const items = [];
+        state.files.forEach((file, idx) => {
+          if (!q || file.name.toLowerCase().includes(q) || file.content.toLowerCase().includes(q)) {
+            items.push({ file, num: idx + 1, sortedIndex: idx });
+          }
+        });
+        return items;
+      }
+
+      function toggleSelection(fileId, sortedIndex, isShift) {
+        if (isShift && state.lastClickedIndex !== null) {
+          const start = Math.min(state.lastClickedIndex, sortedIndex);
+          const end = Math.max(state.lastClickedIndex, sortedIndex);
+          const targetState = !state.selectedIds.has(fileId);
+          for (let i = start; i <= end; i++) {
+            const id = state.files[i].id;
+            if (targetState) state.selectedIds.add(id);
+            else state.selectedIds.delete(id);
+          }
+        } else {
+          if (state.selectedIds.has(fileId)) state.selectedIds.delete(fileId);
+          else state.selectedIds.add(fileId);
+        }
+        state.lastClickedIndex = sortedIndex;
+        render();
+      }
+
+      function applyRange(raw) {
+        const cleaned = normalizeDigits(raw).trim();
+        if (!cleaned) return;
+        const parts = cleaned.split(/[،,]+/);
+        const indices = new Set();
+        for (const p of parts) {
+          const token = p.trim();
+          if (!token) continue;
+          if (token.includes('-')) {
+            const [a, b] = token.split('-').map(s => parseInt(s.trim(), 10));
+            if (!isNaN(a) && !isNaN(b)) {
+              const lo = Math.max(1, Math.min(a, b));
+              const hi = Math.min(state.files.length, Math.max(a, b));
+              for (let n = lo; n <= hi; n++) indices.add(n - 1);
+            }
+          } else {
+            const n = parseInt(token, 10);
+            if (!isNaN(n) && n >= 1 && n <= state.files.length) indices.add(n - 1);
+          }
+        }
+        if (!indices.size) {
+          showToast('Invalid range. Try 1-3, 5');
+          return;
+        }
+        state.selectedIds.clear();
+        indices.forEach(i => state.selectedIds.add(state.files[i].id));
+        render();
+        showToast(`Selected ${fmtInt(indices.size)} ${indices.size === 1 ? 'file' : 'files'}`);
+      }
+
+      function removeFile(fileId) {
+        state.files = state.files.filter(f => f.id !== fileId);
+        state.selectedIds.delete(fileId);
+        state.lastClickedIndex = null;
+        render();
+        showToast('Removed file');
+      }
+
+      /* ========================================================================
+         SVG ICONS
+         ======================================================================== */
+      const ICON_EYE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      const ICON_X = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+
+      /* ========================================================================
+         RENDERING
+         ======================================================================== */
+      function renderTelemetry(totalChars) {
+        const selected = getSelectedInOrder();
+        const selChars = selected.reduce((s, f) => s + f.charCount, 0);
+        const pct = fmtPct(selChars, totalChars);
+        const tokens = estimateTokens(selected);
+
+        livePercent.textContent = pct;
+        livePercent.classList.toggle('empty', selected.length === 0);
+        liveFiles.textContent = `${fmtInt(selected.length)} of ${fmtInt(state.files.length)} ${state.files.length === 1 ? 'file' : 'files'}`;
+        liveChars.textContent = `${fmtInt(selChars)} / ${fmtInt(totalChars)} chars`;
+        liveTokens.textContent = `~${fmtInt(tokens)} est. tokens`;
+
+        // Dock updates
+        dockPct.textContent = `${pct} selected`;
+        dockChars.textContent = `${fmtInt(selChars)} chars`;
+        const disabled = selected.length === 0;
+        dockPreviewBtn.disabled = disabled;
+        dockExportMdBtn.disabled = disabled;
+        dockExportTxtBtn.disabled = disabled;
+        dockCopyBtn.disabled = disabled;
+
+        // Proportional Corpus Bar
+        corpusBar.innerHTML = '';
+        const frag = document.createDocumentFragment();
+        state.files.forEach((file, idx) => {
+          const isSel = state.selectedIds.has(file.id);
+          const dir = getEffectiveDir(file).toUpperCase();
+          const seg = document.createElement('button');
+          seg.type = 'button';
+          seg.className = 'corpus-seg' + (isSel ? ' selected' : '');
+          seg.style.flexGrow = String(Math.max(file.charCount, 1));
+          const tip = `#${idx + 1} ${file.name} • ${fmtInt(file.charCount)} chars (${fmtPct(file.charCount, totalChars)}) • ${dir}`;
+          seg.title = tip;
+          seg.setAttribute('aria-label', `Toggle ${tip}`);
+          seg.addEventListener('click', (e) => toggleSelection(file.id, idx, e.shiftKey));
+          frag.appendChild(seg);
+        });
+        corpusBar.appendChild(frag);
+
+        if (state.drawerOpen) updateDrawerContent();
+      }
+
+      function renderCards(items, totalChars) {
+        cardsView.innerHTML = '';
+        const frag = document.createDocumentFragment();
+
+        for (const { file, num, sortedIndex } of items) {
+          const isSel = state.selectedIds.has(file.id);
+          const dir = getEffectiveDir(file);
+
+          const card = document.createElement('article');
+          card.className = 'file-card' + (isSel ? ' selected' : '');
+
+          const top = document.createElement('div');
+          top.className = 'card-top';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'checkbox';
+          cb.checked = isSel;
+          cb.setAttribute('aria-label', `Select ${file.name}`);
+          cb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSelection(file.id, sortedIndex, e.shiftKey);
+          });
+
+          const seq = document.createElement('span');
+          seq.className = 'seq-badge';
+          seq.textContent = `#${num}`;
+
+          const name = document.createElement('div');
+          name.className = 'card-filename';
+          name.dir = 'auto';
+          name.title = file.name;
+          name.textContent = file.name;
+
+          const actions = document.createElement('div');
+          actions.className = 'card-actions';
+
+          const eyeBtn = document.createElement('button');
+          eyeBtn.type = 'button';
+          eyeBtn.className = 'icon-btn-sm';
+          eyeBtn.title = 'Inspect file';
+          eyeBtn.setAttribute('aria-label', `Inspect ${file.name}`);
+          eyeBtn.innerHTML = ICON_EYE;
+          eyeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openInspector(file, num, totalChars);
+          });
+
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'icon-btn-sm danger';
+          rmBtn.title = 'Remove file';
+          rmBtn.setAttribute('aria-label', `Remove ${file.name}`);
+          rmBtn.innerHTML = ICON_X;
+          rmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeFile(file.id);
+          });
+
+          actions.append(eyeBtn, rmBtn);
+          top.append(cb, seq, name, actions);
+
+          const preview = document.createElement('div');
+          preview.className = 'card-preview ' + (dir === 'rtl' ? 'text-rtl' : 'text-ltr');
+          preview.dir = dir;
+          preview.textContent = file.content.trim() ? file.content.slice(0, 340) : '(Empty file)';
+
+          const bottom = document.createElement('div');
+          bottom.className = 'card-bottom';
+
+          const metrics = document.createElement('div');
+          metrics.className = 'card-metrics tabular';
+          metrics.innerHTML = `<strong>${fmtInt(file.charCount)} chars</strong><span>${fmtPct(file.charCount, totalChars)}</span>`;
+
+          const pill = document.createElement('span');
+          pill.className = 'dir-pill ' + dir;
+          pill.textContent = dir.toUpperCase();
+
+          bottom.append(metrics, pill);
+          card.append(top, preview, bottom);
+
+          card.addEventListener('click', (e) => toggleSelection(file.id, sortedIndex, e.shiftKey));
+          card.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            openInspector(file, num, totalChars);
+          });
+
+          frag.appendChild(card);
+        }
+
+        cardsView.appendChild(frag);
+      }
+
+      function renderTable(items, totalChars) {
+        tableBody.innerHTML = '';
+        const frag = document.createDocumentFragment();
+        let allVisSel = items.length > 0;
+
+        for (const { file, num, sortedIndex } of items) {
+          const isSel = state.selectedIds.has(file.id);
+          if (!isSel) allVisSel = false;
+          const dir = getEffectiveDir(file);
+          const shareNum = totalChars ? (file.charCount / totalChars) * 100 : 0;
+
+          const tr = document.createElement('tr');
+          tr.className = 'table-row' + (isSel ? ' selected' : '');
+
+          const tdCb = document.createElement('td');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'checkbox';
+          cb.checked = isSel;
+          cb.setAttribute('aria-label', `Select ${file.name}`);
+          cb.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSelection(file.id, sortedIndex, e.shiftKey);
+          });
+          tdCb.appendChild(cb);
+
+          const tdIdx = document.createElement('td');
+          tdIdx.innerHTML = `<span class="seq-badge">#${num}</span>`;
+
+          const tdName = document.createElement('td');
+          tdName.className = 'td-name';
+          tdName.dir = 'auto';
+          tdName.title = file.name;
+          tdName.textContent = file.name;
+
+          const tdDir = document.createElement('td');
+          tdDir.innerHTML = `<span class="dir-pill ${dir}">${dir.toUpperCase()}</span>`;
+
+          const tdChars = document.createElement('td');
+          tdChars.className = 'tabular';
+          tdChars.textContent = fmtInt(file.charCount);
+
+          const tdShare = document.createElement('td');
+          tdShare.className = 'td-share-cell tabular';
+          tdShare.innerHTML = `
+            <div class="share-inline">
+              <div class="share-track"><div class="share-fill" style="width: ${Math.max(shareNum, 2)}%"></div></div>
+              <span>${shareNum.toFixed(1)}%</span>
+            </div>
+          `;
+
+          const tdPrev = document.createElement('td');
+          tdPrev.className = 'td-preview';
+          const prevSpan = document.createElement('span');
+          prevSpan.className = 'td-preview-inner ' + (dir === 'rtl' ? 'text-rtl' : 'text-ltr');
+          prevSpan.dir = dir;
+          const flat = file.content.replace(/\s+/g, ' ').trim();
+          prevSpan.textContent = flat ? flat.slice(0, 140) : '(Empty file)';
+          tdPrev.appendChild(prevSpan);
+
+          const tdAct = document.createElement('td');
+          tdAct.className = 'td-actions';
+
+          const eyeBtn = document.createElement('button');
+          eyeBtn.type = 'button';
+          eyeBtn.className = 'icon-btn-sm';
+          eyeBtn.title = 'Inspect file';
+          eyeBtn.innerHTML = ICON_EYE;
+          eyeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openInspector(file, num, totalChars);
+          });
+
+          const rmBtn = document.createElement('button');
+          rmBtn.type = 'button';
+          rmBtn.className = 'icon-btn-sm danger';
+          rmBtn.title = 'Remove file';
+          rmBtn.innerHTML = ICON_X;
+          rmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeFile(file.id);
+          });
+
+          tdAct.append(eyeBtn, rmBtn);
+          tr.append(tdCb, tdIdx, tdName, tdDir, tdChars, tdShare, tdPrev, tdAct);
+
+          tr.addEventListener('click', (e) => toggleSelection(file.id, sortedIndex, e.shiftKey));
+          tr.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            openInspector(file, num, totalChars);
+          });
+
+          frag.appendChild(tr);
+        }
+
+        tableSelectAll.checked = allVisSel;
+        tableBody.appendChild(frag);
+      }
+
+      function render() {
+        const hasFiles = state.files.length > 0;
+        const totalChars = state.files.reduce((s, f) => s + f.charCount, 0);
+
+        clearAllBtn.classList.toggle('hidden', !hasFiles);
+        corpusPanel.classList.toggle('hidden', !hasFiles);
+        actionDockWrap.classList.toggle('hidden', !hasFiles);
+        emptyState.classList.toggle('hidden', hasFiles);
+
+        if (!hasFiles) {
+          cardsView.classList.add('hidden');
+          tableView.classList.add('hidden');
+          noResults.classList.add('hidden');
+          if (state.drawerOpen) closeDrawer();
+          return;
+        }
+
+        renderTelemetry(totalChars);
+
+        const visible = getVisibleItems();
+        if (!visible.length) {
+          cardsView.classList.add('hidden');
+          tableView.classList.add('hidden');
+          noResults.classList.remove('hidden');
+          return;
+        }
+
+        noResults.classList.add('hidden');
+        if (state.viewMode === 'cards') {
+          cardsView.classList.remove('hidden');
+          tableView.classList.add('hidden');
+          renderCards(visible, totalChars);
+        } else {
+          cardsView.classList.add('hidden');
+          tableView.classList.remove('hidden');
+          renderTable(visible, totalChars);
+        }
+      }
+
+      /* ========================================================================
+         PREVIEW DRAWER & FILE INSPECTOR MODAL
+         ======================================================================== */
+      function updateDrawerContent() {
+        const selected = getSelectedInOrder();
+        const out = assembleOutput();
+        drawerOutputPre.textContent = out || '(No files selected)';
+        drawerFileCount.textContent = fmtInt(selected.length);
+        drawerCharCount.textContent = `${fmtInt(out.length)} chars`;
+      }
+
+      function openDrawer() {
+        if (!state.selectedIds.size) return;
+        state.drawerOpen = true;
+        drawerFormatSelect.value = state.outputFormat;
+        optCorpusHeader.checked = state.includeCorpusHeader;
+        updateDrawerContent();
+        drawerBackdrop.classList.add('open');
+        previewDrawer.classList.add('open');
+      }
+
+      function closeDrawer() {
+        state.drawerOpen = false;
+        drawerBackdrop.classList.remove('open');
+        previewDrawer.classList.remove('open');
+      }
+
+      function updateInspectorDirectionUI(file) {
+        const dir = getEffectiveDir(file);
+        inspectorDirPill.textContent = dir.toUpperCase();
+        inspectorDirPill.className = 'dir-pill ' + dir;
+        inspectorContent.className = 'inspector-content ' + (dir === 'rtl' ? 'text-rtl' : 'text-ltr');
+        inspectorContent.dir = dir;
+
+        dirAutoBtn.classList.toggle('active', file.dirOverride === null);
+        dirLtrBtn.classList.toggle('active', file.dirOverride === 'ltr');
+        dirRtlBtn.classList.toggle('active', file.dirOverride === 'rtl');
+      }
+
+      function openInspector(file, num, totalChars) {
+        state.activeInspectorId = file.id;
+        inspectorIdx.textContent = `#${num}`;
+        inspectorTitle.textContent = file.name;
+        inspectorChars.textContent = fmtInt(file.charCount);
+        inspectorWords.textContent = fmtInt(file.wordCount);
+        inspectorLines.textContent = fmtInt(file.lineCount);
+        inspectorShare.textContent = fmtPct(file.charCount, totalChars);
+        inspectorContent.textContent = file.content || '(Empty file)';
+        updateInspectorDirectionUI(file);
+        inspectorModal.classList.add('open');
+      }
+
+      function closeInspector() {
+        inspectorModal.classList.remove('open');
+        state.activeInspectorId = null;
+      }
+
+      /* ========================================================================
+         EVENT LISTENERS
+         ======================================================================== */
+      addFilesBtn.addEventListener('click', () => fileInput.click());
+      emptyBrowseBtn.addEventListener('click', () => fileInput.click());
+      loadSampleBtn.addEventListener('click', loadSampleFiles);
+      emptySampleBtn.addEventListener('click', loadSampleFiles);
+
+      fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      clearAllBtn.addEventListener('click', () => {
+        state.files = [];
+        state.selectedIds.clear();
+        state.searchQuery = '';
+        state.lastClickedIndex = null;
+        searchInput.value = '';
+        rangeInput.value = '';
+        render();
+        showToast('Cleared all files');
+      });
+
+      function setViewMode(mode) {
+        state.viewMode = mode;
+        viewCardsBtn.classList.toggle('active', mode === 'cards');
+        viewCardsBtn.setAttribute('aria-pressed', String(mode === 'cards'));
+        viewTableBtn.classList.toggle('active', mode === 'table');
+        viewTableBtn.setAttribute('aria-pressed', String(mode === 'table'));
+        render();
+      }
+
+      viewCardsBtn.addEventListener('click', () => setViewMode('cards'));
+      viewTableBtn.addEventListener('click', () => setViewMode('table'));
+
+      // Theme toggle
+      themeToggleBtn.addEventListener('click', () => {
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        applyTheme(isDark ? 'light' : 'dark');
+      });
+
+      // Shortcuts popover
+      shortcutsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = shortcutsPopover.classList.toggle('hidden');
+        shortcutsBtn.setAttribute('aria-expanded', String(!open));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!shortcutsPopover.classList.contains('hidden') && !shortcutsPopover.contains(e.target) && e.target !== shortcutsBtn) {
+          shortcutsPopover.classList.add('hidden');
+          shortcutsBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // Selection tools
+      selectAllBtn.addEventListener('click', () => {
+        getVisibleItems().forEach(({ file }) => state.selectedIds.add(file.id));
+        render();
+      });
+
+      invertBtn.addEventListener('click', () => {
+        getVisibleItems().forEach(({ file }) => {
+          if (state.selectedIds.has(file.id)) state.selectedIds.delete(file.id);
+          else state.selectedIds.add(file.id);
+        });
+        render();
+      });
+
+      clearSelBtn.addEventListener('click', () => {
+        state.selectedIds.clear();
+        state.lastClickedIndex = null;
+        render();
+      });
+
+      tableSelectAll.addEventListener('change', () => {
+        const vis = getVisibleItems();
+        if (tableSelectAll.checked) vis.forEach(({ file }) => state.selectedIds.add(file.id));
+        else vis.forEach(({ file }) => state.selectedIds.delete(file.id));
+        render();
+      });
+
+      rangeForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        applyRange(rangeInput.value);
+      });
+
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        render();
+      });
+
+      // Format sync
+      function setOutputFormat(val) {
+        state.outputFormat = val;
+        dockFormatSelect.value = val;
+        drawerFormatSelect.value = val;
+        if (state.drawerOpen) updateDrawerContent();
+      }
+
+      dockFormatSelect.addEventListener('change', () => setOutputFormat(dockFormatSelect.value));
+      drawerFormatSelect.addEventListener('change', () => setOutputFormat(drawerFormatSelect.value));
+      optCorpusHeader.addEventListener('change', () => {
+        state.includeCorpusHeader = optCorpusHeader.checked;
+        updateDrawerContent();
+      });
+
+      // Dock & Drawer actions
+      dockPreviewBtn.addEventListener('click', openDrawer);
+      dockCopyBtn.addEventListener('click', handleCopyBundle);
+      dockExportMdBtn.addEventListener('click', () => handleExport('md'));
+      dockExportTxtBtn.addEventListener('click', () => handleExport('txt'));
+
+      closeDrawerBtn.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+      drawerCopyBtn.addEventListener('click', handleCopyBundle);
+      drawerExportMdBtn.addEventListener('click', () => handleExport('md'));
+      drawerExportTxtBtn.addEventListener('click', () => handleExport('txt'));
+
+      // Inspector modal events
+      closeInspectorBtn.addEventListener('click', closeInspector);
+      inspectorCloseFooterBtn.addEventListener('click', closeInspector);
+      inspectorModal.addEventListener('click', (e) => {
+        if (e.target === inspectorModal) closeInspector();
+      });
+
+      function setInspectorOverride(override) {
+        const file = state.files.find(f => f.id === state.activeInspectorId);
+        if (!file) return;
+        file.dirOverride = override;
+        updateInspectorDirectionUI(file);
+        render();
+      }
+
+      dirAutoBtn.addEventListener('click', () => setInspectorOverride(null));
+      dirLtrBtn.addEventListener('click', () => setInspectorOverride('ltr'));
+      dirRtlBtn.addEventListener('click', () => setInspectorOverride('rtl'));
+
+      inspectorCopyBtn.addEventListener('click', async () => {
+        const file = state.files.find(f => f.id === state.activeInspectorId);
+        if (!file) return;
+        try {
+          await copyToClipboard(file.content);
+          showToast(`Copied ${file.name} (${fmtInt(file.charCount)} chars)`);
+        } catch (err) {
+          showToast('Could not copy to clipboard');
+        }
+      });
+
+      // Global Drag & Drop
+      let dragDepth = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragDepth++;
+        dragOverlay.classList.add('active');
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragDepth--;
+        if (dragDepth <= 0) {
+          dragDepth = 0;
+          dragOverlay.classList.remove('active');
+        }
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dragOverlay.classList.remove('active');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+        if (e.key === 'Escape') {
+          if (inspectorModal.classList.contains('open')) closeInspector();
+          else if (state.drawerOpen) closeDrawer();
+          else if (!shortcutsPopover.classList.contains('hidden')) {
+            shortcutsPopover.classList.add('hidden');
+            shortcutsBtn.setAttribute('aria-expanded', 'false');
+          }
+          return;
+        }
+
+        if (isTyping) return;
+
+        if (e.key === '/') {
+          if (state.files.length) {
+            e.preventDefault();
+            searchInput.focus();
+          }
+        } else if (e.key.toLowerCase() === 'v' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          setViewMode(state.viewMode === 'cards' ? 'table' : 'cards');
+        } else if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          if (state.drawerOpen) closeDrawer();
+          else if (state.selectedIds.size) openDrawer();
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+          if (state.files.length && !inspectorModal.classList.contains('open') && !state.drawerOpen) {
+            e.preventDefault();
+            getVisibleItems().forEach(({ file }) => state.selectedIds.add(file.id));
+            render();
+            showToast('Selected all visible files');
+          }
+        }
+      });
+
+      // Initialize
+      initTheme();
+      render();
+    })();
+  </script>
+</body>
+</html>
